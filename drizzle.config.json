@@ -1,0 +1,11 @@
+{
+  "driver": "sqlite",
+  "out": "drizzle",
+  "schema": "src/db/schema.ts",
+  "verbose": true,
+  "breakpoints": false,
+  "strict": true,
+  "sqlite": {
+    "url": "file:./db.sqlite"
+  }
+}
