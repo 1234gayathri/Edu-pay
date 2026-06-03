@@ -6,8 +6,8 @@ import { StatusBadge } from "@/components/common/StatusBadge";
 import { RevenueAreaChart } from "@/components/charts/RevenueAreaChart";
 import { FeeBreakdownPie } from "@/components/charts/FeeBreakdownPie";
 import { Button } from "@/components/ui/button";
-import { Users, Wallet, AlertTriangle, TrendingUp, Plus, ArrowUpRight, Calendar, MoreHorizontal, UserPlus, FileText, CheckCircle2, Loader2, Bell, CalendarDays, Save } from "lucide-react";
-import { formatINR, kpis, transactions, upcomingDues, breakdown } from "@/lib/mockData";
+import { Users, Wallet, AlertTriangle, TrendingUp, Plus, ArrowUpRight, Calendar, MoreHorizontal, UserPlus, FileText, CheckCircle2, Loader2, Bell, CalendarDays, Save, Home } from "lucide-react";
+import { formatINR, kpis, transactions, upcomingDues, breakdown, revenueSeries } from "@/lib/mockData";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { getDashboardStatsFn } from "@/lib/api/dashboard.functions";
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/admin/")({
   component: AdminDashboard,
 });
 
-const icons = [Users, Wallet, AlertTriangle, TrendingUp];
+const icons = [Users, Wallet, AlertTriangle, TrendingUp, Home];
 
 function AdminDashboard() {
   const { user, institute } = Route.useRouteContext() as {
@@ -136,7 +136,7 @@ function AdminDashboard() {
         })}.`}
       />
 
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {kpiData.map((k: any, i: number) => (
           <StatCard
             key={k.label}

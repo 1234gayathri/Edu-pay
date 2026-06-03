@@ -66,60 +66,70 @@ function StudentProfilePage() {
   return (
     <AppShell variant="student" title="Profile">
       <PageHeader title="My Profile" subtitle="Personal information and academic details." />
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-card p-6 text-center shadow-soft">
-          <div className="mx-auto grid size-24 place-items-center rounded-3xl bg-gradient-brand text-2xl font-bold text-white shadow-pop">
-            {s.name
-              .split(" ")
-              .map((n: string) => n[0])
-              .join("")}
+      <div className="mt-6 max-w-4xl mx-auto rounded-2xl border border-border bg-card p-6 shadow-soft select-none pointer-events-none">
+        
+        <div className="flex items-center gap-4 mb-8 pb-6 border-b border-border">
+          <div className="grid size-16 place-items-center rounded-2xl bg-gradient-brand text-2xl font-bold text-white shadow-pop">
+            {s.name.split(" ").map((n: string) => n[0]).join("").substring(0, 2).toUpperCase()}
           </div>
-          <h3 className="mt-3 text-lg font-bold">{s.name}</h3>
-          <p className="text-xs text-muted-foreground font-mono">{s.id.substring(0, 8)}...</p>
-          <p className="mt-2 inline-block rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary">
-            {s.course || "General Student"}
-          </p>
+          <div>
+            <h3 className="text-xl font-bold">{s.name}</h3>
+            <p className="text-sm text-muted-foreground font-mono mt-0.5">{s.id}</p>
+          </div>
+          <div className="ml-auto">
+            <span className="inline-block rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-primary">
+              {s.course || "General Student"}
+            </span>
+          </div>
         </div>
 
-        <div className="lg:col-span-2 rounded-2xl border border-border bg-card p-6 shadow-soft space-y-6 select-none pointer-events-none">
-          <div>
-            <h3 className="mb-4 font-semibold text-foreground select-none">Personal Information</h3>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Row label="Full name" value={s.name} />
-              <Row label="Email" value={s.email} />
-              <Row label="Phone" value={s.phone || "—"} />
-              <Row label="Parent / Guardian" value={s.parent || "—"} />
-              <Row label="Course" value={s.course || "—"} />
-              <Row label="Semester" value={s.semester || "—"} />
-              <Row
-                label="Joined Date"
-                value={s.createdAt ? new Date(s.createdAt).toLocaleDateString("en-IN", {
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                }) : "—"}
-              />
-            </div>
-          </div>
-
-          {/* Dynamic custom fields display */}
-          {s.customFields && s.customFields.length > 0 && (
-            <div className="pt-6 border-t border-border">
-              <div className="flex items-center gap-1.5 mb-4 text-sm font-semibold text-foreground select-none">
-                <Sparkles className="size-4 text-primary" /> Additional Details
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {s.customFields.map((cf: any) => (
-                  <Row
-                    key={cf.id}
-                    label={cf.label}
-                    value={cf.value === "true" ? "Yes" : cf.value === "false" ? "No" : cf.value || "—"}
-                  />
-                ))}
-              </div>
-            </div>
+        <div className="flex items-center gap-1.5 mt-2 mb-6 text-sm font-semibold text-foreground select-none">
+          <Sparkles className="size-4 text-primary" /> Student Details
+        </div>
+        
+        <div className="grid gap-6 sm:grid-cols-2">
+          {(!s.customFields?.some((cf: any) => cf.label.toLowerCase().includes("name"))) && (
+            <Row label="Full name" value={s.name} />
+          )}
+          {(!s.customFields?.some((cf: any) => cf.label.toLowerCase().includes("email"))) && (
+            <Row label="Email" value={s.email} />
+          )}
+          {(!s.customFields?.some((cf: any) => cf.label.toLowerCase().includes("phone") || cf.label.toLowerCase().includes("mobile"))) && (
+            <Row label="Phone" value={s.phone || "—"} />
+          )}
+          {(!s.customFields?.some((cf: any) => cf.label.toLowerCase().includes("parent") || cf.label.toLowerCase().includes("guardian"))) && (
+            <Row label="Parent / Guardian" value={s.parent || "—"} />
+          )}
+          {(!s.customFields?.some((cf: any) => cf.label.toLowerCase().includes("course") || cf.label.toLowerCase().includes("category"))) && (
+            <Row label="Course" value={s.course || "—"} />
+          )}
+          {(!s.customFields?.some((cf: any) => cf.label.toLowerCase().includes("sem"))) && (
+            <Row label="Semester" value={s.semester || "—"} />
+          )}
+          {(!s.customFields?.some((cf: any) => cf.label.toLowerCase().includes("join") || cf.label.toLowerCase().includes("admission"))) && (
+            <Row
+              label="Joined Date"
+              value={s.createdAt ? new Date(s.createdAt).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              }) : "—"}
+            />
           )}
 
+          {/* Dynamic custom fields seamlessly appended */}
+          {s.customFields?.filter((cf: any) => {
+            if (!cf.dependsOn) return true;
+            const parentField = s.customFields.find((p: any) => p.label.trim().toLowerCase() === cf.dependsOn?.trim().toLowerCase());
+            if (!parentField || !parentField.value) return false;
+            return String(parentField.value).toLowerCase() === String(cf.dependsOnValue || "").trim().toLowerCase();
+          }).map((cf: any) => (
+            <Row
+              key={cf.id}
+              label={cf.label}
+              value={cf.value === "true" ? "Yes" : cf.value === "false" ? "No" : cf.value || "—"}
+            />
+          ))}
         </div>
       </div>
     </AppShell>

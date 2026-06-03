@@ -6,10 +6,10 @@ export function AuthShell({
 }: { title: string; subtitle?: string; children: React.ReactNode; footer?: React.ReactNode }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      {/* Left: gradient story panel */}
-      <div className="relative hidden overflow-hidden bg-gradient-brand p-10 text-white lg:flex lg:flex-col">
+      {/* Left: Royal Blue story panel */}
+      <div className="relative hidden overflow-hidden bg-[#3b48c9] p-10 text-white lg:flex lg:flex-col">
         <div className="absolute -left-32 -top-32 size-96 rounded-full bg-white/10 blur-3xl" />
-        <div className="absolute -bottom-32 -right-20 size-[28rem] rounded-full bg-black/20 blur-3xl" />
+        <div className="absolute -bottom-32 -right-20 size-[28rem] rounded-full bg-[#2a35a8]/30 blur-3xl" />
         <Link to="/" className="relative flex items-center gap-2.5">
           <div className="grid size-10 place-items-center rounded-xl bg-white/15 backdrop-blur">
             <GraduationCap className="size-5" />
@@ -46,7 +46,7 @@ export function AuthShell({
       <div className="flex flex-col bg-background">
         <div className="flex items-center justify-between p-6 lg:hidden">
           <Link to="/" className="flex items-center gap-2 font-bold">
-            <div className="grid size-9 place-items-center rounded-xl bg-gradient-brand text-white">
+            <div className="grid size-9 place-items-center rounded-xl bg-[#3b48c9] text-white">
               <GraduationCap className="size-5" />
             </div>
             EduPay

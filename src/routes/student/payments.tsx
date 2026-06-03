@@ -54,16 +54,21 @@ function StudentPaymentsPage() {
     if (!student) return ["Tuition Fee"];
     const base = ["Tuition Fee", "Semester Fee", "Lab Fee"];
     (student.customFields || []).forEach((cf: any) => {
-      if (cf.type === "number" && /fee/i.test(cf.label) && Number(cf.value) > 0) {
-        if (!base.includes(cf.label)) {
-          base.push(cf.label);
-        }
+      if (/fee/i.test(cf.label)) {
+        base.push(cf.label);
       }
     });
-    if (student.feeCategory && !base.includes(student.feeCategory)) {
+    if (student.feeCategory) {
       base.push(student.feeCategory);
     }
-    return Array.from(new Set(base));
+    const uniqueMap = new Map();
+    for (const f of base) {
+      const lower = f.toLowerCase();
+      if (!uniqueMap.has(lower)) {
+        uniqueMap.set(lower, f);
+      }
+    }
+    return Array.from(uniqueMap.values());
   })();
 
   // Set default form category once categories are loaded

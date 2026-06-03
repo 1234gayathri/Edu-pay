@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ReceiptCard } from "@/components/receipts/ReceiptCard";
 import { Search, Banknote, Smartphone, CreditCard, Landmark, CheckCircle2, Loader2 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { formatINR } from "@/lib/mockData";
 import { toast } from "sonner";
 import { listStudentsFn, getStudentDetailsFn } from "@/lib/api/student.functions";
@@ -34,6 +34,42 @@ function CollectPage() {
   const [discount, setDiscount] = useState("0");
   const [discountPercent, setDiscountPercent] = useState("");
   const [mode, setMode] = useState("UPI");
+  const [feeCategory, setFeeCategory] = useState("Total Fee");
+
+  const feeOptions = useMemo(() => {
+    if (!selectedStudent) return ["Total Fee"];
+    const options = new Set<string>();
+    
+    options.add("Total Fee");
+
+    let hasCustomFees = false;
+    if (selectedStudent.customFields && Array.isArray(selectedStudent.customFields)) {
+      selectedStudent.customFields.forEach((cf: any) => {
+        if (cf.type === "number" && /fee/i.test(cf.label) && Number(cf.value) > 0) {
+          options.add(cf.label);
+          hasCustomFees = true;
+        }
+      });
+    }
+
+    if (!hasCustomFees && selectedStudent.feeCategory) {
+      options.add(selectedStudent.feeCategory);
+    }
+
+    return Array.from(options);
+  }, [selectedStudent]);
+
+  useEffect(() => {
+    if (selectedStudent) {
+      if (feeOptions.includes(selectedStudent.feeCategory)) {
+        setFeeCategory(selectedStudent.feeCategory);
+      } else if (feeOptions.length > 0) {
+        setFeeCategory(feeOptions[0]);
+      } else {
+        setFeeCategory("Total Fee");
+      }
+    }
+  }, [selectedStudent, feeOptions]);
   const [success, setSuccess] = useState(false);
   const [generatedReceiptNo, setGeneratedReceiptNo] = useState("");
   const [loading, setLoading] = useState(true);
@@ -47,13 +83,14 @@ function CollectPage() {
         getInstituteSettingsFn({ data: { instituteId: institute.id } }),
       ]);
 
-      if (resStudents.success && resStudents.students) {
+      if (resStudents.success && Array.isArray(resStudents.students) && resStudents.students.length > 0) {
+        const firstStudent = resStudents.students[0];
         setStudentsList(resStudents.students);
-        if (resStudents.students.length > 0) {
-          setSelectedStudent(resStudents.students[0]);
-          setSearchQuery(resStudents.students[0].name);
-          setAmount(String(resStudents.students[0].totalFee - resStudents.students[0].paid));
-        }
+        setSelectedStudent(firstStudent);
+        setSearchQuery(firstStudent.name ?? "");
+        const totalFee = firstStudent.totalFee ?? 0;
+        const paid = firstStudent.paid ?? 0;
+        setAmount(String(totalFee - paid));
       }
 
       if (resSettings.success && resSettings.settings) {
@@ -100,7 +137,7 @@ function CollectPage() {
           discount: Number(discount) || 0,
           discountPercent: Number(discountPercent) || 0,
           mode: mode as any,
-          category: selectedStudent.feeCategory || "Tuition Fee",
+          category: feeCategory,
           instituteId: institute.id,
         },
       });
@@ -330,6 +367,25 @@ function CollectPage() {
               ))}
             </div>
 
+            <p className="mt-6 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Fee Category</p>
+            <div className="mt-2">
+              <select
+                value={feeCategory}
+                onChange={(e) => {
+                  setFeeCategory(e.target.value);
+                  setSuccess(false);
+                  setGeneratedReceiptNo("");
+                }}
+                className="w-full rounded-xl border border-border bg-card p-4 text-sm font-semibold outline-none transition-all focus:border-primary/50 focus:ring-2 focus:ring-primary/20 hover:border-primary/30"
+              >
+                {feeOptions.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <p className="mt-6 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Payment Mode</p>
             <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {MODES.map((m) => (
@@ -373,7 +429,7 @@ function CollectPage() {
             studentName={selectedStudent ? selectedStudent.name : "Select Student"}
             studentId={selectedStudent ? selectedStudent.id : "STU-00000"}
             course={selectedStudent ? selectedStudent.course || "General" : "Course"}
-            category={`${selectedStudent ? selectedStudent.feeCategory || "Tuition Fee" : "Tuition Fee"} · ${
+            category={`${feeCategory} · ${
               selectedStudent ? selectedStudent.semester || "Sem I" : "Sem I"
             }`}
             amount={Number(amount) || 0}

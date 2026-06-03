@@ -23,9 +23,15 @@ const studentItems = [
   { to: "/student/profile", label: "Profile", icon: Users },
 ];
 
-export function MobileNav({ open, onClose, variant }: { open: boolean; onClose: () => void; variant: "admin" | "student" }) {
+const superadminItems = [
+  { to: "/superadmin", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/superadmin/institutes", label: "Admin Control", icon: Users },
+  { to: "/superadmin/fields", label: "Custom Fields", icon: FileBarChart2 },
+];
+
+export function MobileNav({ open, onClose, variant }: { open: boolean; onClose: () => void; variant: "admin" | "student" | "superadmin" }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const items = variant === "admin" ? adminItems : studentItems;
+  const items = variant === "superadmin" ? superadminItems : variant === "admin" ? adminItems : studentItems;
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="left" className="w-72 border-r border-sidebar-border bg-sidebar p-0">

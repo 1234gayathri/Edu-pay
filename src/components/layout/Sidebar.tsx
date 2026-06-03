@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, Users, Wallet, Receipt, CreditCard, FileBarChart2,
-  SlidersHorizontal, Settings, Bell, LogOut, GraduationCap, ChevronLeft,
+  SlidersHorizontal, Settings, Bell, LogOut, GraduationCap, ChevronLeft, Building
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -13,6 +13,7 @@ const adminItems: Item[] = [
   { to: "/admin/students", label: "Students", icon: Users },
   { to: "/admin/fees", label: "Fee Structure", icon: Wallet },
   { to: "/admin/payments", label: "Payments", icon: CreditCard },
+  { to: "/admin/hostel-fees", label: "Hostel Fees", icon: Building },
   { to: "/admin/receipts", label: "Receipts", icon: Receipt },
   { to: "/admin/settings", label: "Institute Settings", icon: Settings },
   { to: "/admin/notifications", label: "Notifications", icon: Bell },
@@ -25,12 +26,18 @@ const studentItems: Item[] = [
   { to: "/student/profile", label: "Profile", icon: Users },
 ];
 
+const superadminItems: Item[] = [
+  { to: "/superadmin", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/superadmin/institutes", label: "Admin Control", icon: Users },
+  { to: "/superadmin/fields", label: "Custom Fields", icon: FileBarChart2 },
+];
+
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { logoutFn } from "../../lib/api/auth.functions";
 
-export function Sidebar({ variant = "admin" }: { variant?: "admin" | "student" }) {
-  const items = variant === "admin" ? adminItems : studentItems;
+export function Sidebar({ variant = "admin" }: { variant?: "admin" | "student" | "superadmin" }) {
+  const items = variant === "superadmin" ? superadminItems : variant === "admin" ? adminItems : studentItems;
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [collapsed, setCollapsed] = useState(false);
   const navigate = useNavigate();
@@ -39,7 +46,7 @@ export function Sidebar({ variant = "admin" }: { variant?: "admin" | "student" }
     try {
       await logoutFn();
       toast.success("Logged out successfully");
-      navigate({ to: variant === "admin" ? "/admin/login" : "/login" });
+      navigate({ to: variant === "superadmin" ? "/superadmin/login" : variant === "admin" ? "/admin/login" : "/login" });
     } catch (error) {
       toast.error("Failed to log out");
     }

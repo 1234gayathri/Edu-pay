@@ -20,6 +20,8 @@ export const institutes = sqliteTable("institutes", {
   accentTheme: text("accent_theme").default("bg-gradient-brand"),
   dueDate: text("due_date"),
   dueDateLabel: text("due_date_label").default("Fee Due Date"),
+  isActive: integer("is_active", { mode: "boolean" }).default(true),
+  streamAccess: text("stream_access").default("[]"), // JSON string of allowed streams
   createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
 });
 
@@ -27,8 +29,9 @@ export const admins = sqliteTable("admins", {
   id: text("id").primaryKey(),
   email: text("email").unique().notNull(),
   passwordHash: text("password_hash").notNull(),
-  role: text("role").$type<"admin" | "student">().default("admin").notNull(),
+  role: text("role").$type<"superadmin" | "admin" | "student">().default("admin").notNull(),
   instituteId: text("institute_id").references(() => institutes.id),
+  isActive: integer("is_active", { mode: "boolean" }).default(true),
   createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
 });
 
@@ -53,13 +56,16 @@ export const students = sqliteTable("students", {
 // Table to store admin‑defined custom field metadata
 export const customFieldDefinitions = sqliteTable("custom_field_definitions", {
   id: text("id").primaryKey(),
-  instituteId: text("institute_id").references(() => institutes.id).notNull(),
+  instituteId: text("institute_id"), // Stream-based key (e.g. "stream_Inter") — no FK since these aren't real institute IDs
   label: text("label").notNull(),
-  type: text("type").$type<"text" | "number" | "date" | "dropdown" | "checkbox">().notNull(),
-  // For dropdown/checkbox, store options as JSON string (e.g., ["A","B"])
+  type: text("type").$type<"text" | "number" | "email" | "phone" | "date" | "dropdown" | "checkbox" | "radio" | "textarea" | "file">().notNull(),
+  // For dropdown/checkbox/radio, store options as JSON string (e.g., ["A","B"])
   options: text("options").default("[]"),
   required: integer("required", { mode: "boolean" }).default(false),
   order: integer("order").default(0),
+  applicableStreams: text("applicable_streams").default("[]"), // JSON string array of stream keys this field applies to
+  dependsOn: text("depends_on"), // The ID of another custom field this field depends on
+  dependsOnValue: text("depends_on_value"), // The specific value the parent field must have to show this field
   createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
 });
 

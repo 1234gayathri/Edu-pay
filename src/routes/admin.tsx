@@ -20,7 +20,7 @@ export const Route = createFileRoute("/admin")({
     } catch (err: any) {
       // Propagate TanStack Router redirect exceptions (they have isRedirect property)
       if (err?.isRedirect) throw err;
-      throw redirect({ to: "/admin/login" });
+      throw err;
     }
   },
   component: () => <Outlet />,

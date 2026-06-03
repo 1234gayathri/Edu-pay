@@ -72,24 +72,30 @@ export const loginAdminFn = createServerFn({ method: "POST" })
     z.object({
       email: z.string().min(1, "Email or Student ID is required"),
       password: z.string().min(1, "Password is required"),
-      role: z.enum(["admin", "student"]),
+      role: z.enum(["superadmin", "admin", "student"]),
     })
   )
   .handler(async ({ data }) => {
     try {
       // Dynamic server-only imports inside the handler
-      const { eq } = await import("drizzle-orm");
+      const { eq, or, sql } = await import("drizzle-orm");
       const { db } = await import("../../db");
       const { admins, institutes, students } = await import("../../db/schema");
       const { verifyPassword, signSessionToken, setSessionCookie } = await import("../auth.server");
 
       let userEmail = "";
       if (data.role === "student") {
-        // Query student by student ID (which was passed in data.email input field)
+        const inputVal = data.email.trim();
+        // Query student by student ID or email (case-insensitive)
         const studentProfiles = await db
           .select()
           .from(students)
-          .where(eq(students.id, data.email.trim()))
+          .where(
+            or(
+              sql`lower(${students.id}) = lower(${inputVal})`,
+              sql`lower(${students.email}) = lower(${inputVal})`
+            )
+          )
           .limit(1);
 
         if (studentProfiles.length === 0) {
@@ -97,14 +103,14 @@ export const loginAdminFn = createServerFn({ method: "POST" })
         }
         userEmail = studentProfiles[0].email;
       } else {
-        userEmail = data.email.trim().toLowerCase();
+        userEmail = data.email.trim();
       }
 
-      // Query admin or student by resolved email
+      // Query admin or student by resolved email (case-insensitive)
       const users = await db
         .select()
         .from(admins)
-        .where(eq(admins.email, userEmail))
+        .where(sql`lower(${admins.email}) = lower(${userEmail})`)
         .limit(1);
 
       if (users.length === 0) {
@@ -122,6 +128,10 @@ export const loginAdminFn = createServerFn({ method: "POST" })
       const isPasswordValid = verifyPassword(data.password, adminUser.passwordHash);
       if (!isPasswordValid) {
         return { success: false, error: data.role === "student" ? "Invalid Student ID or password" : "Invalid email or password" };
+      }
+
+      if (adminUser.isActive === false) {
+        return { success: false, error: "This account has been deactivated" };
       }
 
       // Fetch institute details if any
@@ -161,46 +171,8 @@ export const getCurrentUserFn = createServerFn({ method: "GET" })
   .handler(async () => {
     try {
       // Dynamic server-only imports inside the handler
-      const { eq } = await import("drizzle-orm");
-      const { db } = await import("../../db");
-      const { admins, institutes } = await import("../../db/schema");
-      const { getSessionUser } = await import("../auth.server");
-
-      const session = await getSessionUser();
-      if (!session) {
-        return { success: false, user: null, institute: null };
-      }
-
-      // Fetch fresh details from database
-      const users = await db
-        .select()
-        .from(admins)
-        .where(eq(admins.id, session.userId))
-        .limit(1);
-
-      if (users.length === 0) {
-        return { success: false, user: null, institute: null };
-      }
-
-      const adminUser = users[0];
-      let institute = null;
-
-      if (adminUser.instituteId) {
-        const insts = await db
-          .select()
-          .from(institutes)
-          .where(eq(institutes.id, adminUser.instituteId))
-          .limit(1);
-        if (insts.length > 0) {
-          institute = insts[0];
-        }
-      }
-
-      return {
-        success: true,
-        user: { id: adminUser.id, email: adminUser.email, role: adminUser.role },
-        institute,
-      };
+      const { getCurrentUserSession } = await import("../auth.server");
+      return await getCurrentUserSession();
     } catch (error) {
       console.error("Error fetching current session user:", error);
       return { success: false, user: null, institute: null };

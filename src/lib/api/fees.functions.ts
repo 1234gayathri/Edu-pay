@@ -27,11 +27,20 @@ export const getFeeStructureFn = createServerFn({ method: "GET" })
         return { success: true, categories: [], totalStudents: 0 };
       }
 
-      // 2. Fetch all custom field definitions (to resolve labels)
+      const { inArray, or } = await import("drizzle-orm");
+
+      // 2. Fetch all custom field definitions (including superadmin streams)
       const definitions = await db
         .select()
         .from(customFieldDefinitions)
-        .where(eq(customFieldDefinitions.instituteId, data.instituteId));
+        .where(
+          or(
+            eq(customFieldDefinitions.instituteId, data.instituteId),
+            eq(customFieldDefinitions.instituteId, "stream_Inter"),
+            eq(customFieldDefinitions.instituteId, "stream_School"),
+            eq(customFieldDefinitions.instituteId, "stream_Engineering")
+          )
+        );
 
       const defMap: Record<string, { label: string; type: string }> = {};
       for (const d of definitions) {
@@ -40,7 +49,6 @@ export const getFeeStructureFn = createServerFn({ method: "GET" })
 
       // 3. Fetch custom field values for these students
       const studentIds = studentList.map((s) => s.id);
-      const { inArray } = await import("drizzle-orm");
       const allCustomFields = studentIds.length > 0
         ? await db
             .select()
@@ -104,6 +112,13 @@ export const getFeeStructureFn = createServerFn({ method: "GET" })
           };
         }
       };
+
+      // Pre-fill categories from defined custom fields (even if 0 students enrolled)
+      for (const d of definitions) {
+        if (d.type === "number" && /fee/i.test(d.label)) {
+          ensureCategory(d.label);
+        }
+      }
 
       for (const s of studentList) {
         const customFields = customFieldsByStudent[s.id] || [];

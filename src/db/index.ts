@@ -118,19 +118,54 @@ export async function initializeDatabase() {
       console.error("Migration check for students columns failed:", err);
     }
 
+    // Migration: recreate custom_field_definitions WITHOUT the foreign key on institute_id
+    // because we now use stream-based keys (e.g. "stream_Inter") that aren't real institute IDs.
+    try {
+      const fkInfo = await client.execute("PRAGMA foreign_key_list(custom_field_definitions);");
+      const hasFk = fkInfo.rows.length > 0;
+      if (hasFk) {
+        console.log("Migrating custom_field_definitions: removing foreign key on institute_id...");
+        await client.execute(`
+          CREATE TABLE IF NOT EXISTS custom_field_definitions_new (
+            id TEXT PRIMARY KEY,
+            institute_id TEXT NOT NULL,
+            label TEXT NOT NULL,
+            type TEXT NOT NULL,
+            options TEXT DEFAULT '[]',
+            required INTEGER DEFAULT 0,
+            "order" INTEGER DEFAULT 0,
+            applicable_streams TEXT DEFAULT '[]',
+            created_at INTEGER
+          );
+        `);
+        await client.execute(`
+          INSERT OR IGNORE INTO custom_field_definitions_new
+          SELECT id, institute_id, label, type, options, required, "order",
+                 COALESCE(applicable_streams, '[]'), created_at
+          FROM custom_field_definitions;
+        `);
+        await client.execute("DROP TABLE custom_field_definitions;");
+        await client.execute("ALTER TABLE custom_field_definitions_new RENAME TO custom_field_definitions;");
+        console.log("custom_field_definitions table migrated successfully (FK removed).");
+      }
+    } catch (err) {
+      // Table might not exist yet — that's fine, we'll create it below
+      console.log("custom_field_definitions migration check:", err);
+    }
+
     await client.execute(`
-        CREATE TABLE IF NOT EXISTS custom_field_definitions (
-          id TEXT PRIMARY KEY,
-          institute_id TEXT NOT NULL,
-          label TEXT NOT NULL,
-          type TEXT NOT NULL,
-          options TEXT DEFAULT '[]',
-          required INTEGER DEFAULT 0,
-          "order" INTEGER DEFAULT 0,
-          created_at INTEGER,
-          FOREIGN KEY (institute_id) REFERENCES institutes(id)
-        );
-      `);
+      CREATE TABLE IF NOT EXISTS custom_field_definitions (
+        id TEXT PRIMARY KEY,
+        institute_id TEXT NOT NULL,
+        label TEXT NOT NULL,
+        type TEXT NOT NULL,
+        options TEXT DEFAULT '[]',
+        required INTEGER DEFAULT 0,
+        "order" INTEGER DEFAULT 0,
+        applicable_streams TEXT DEFAULT '[]',
+        created_at INTEGER
+      );
+    `);
 
       // Migration: drop legacy student_custom_fields if it has old columns (field_label, field_type)
       // This is safe because the table was only used in dev and data can be recreated.

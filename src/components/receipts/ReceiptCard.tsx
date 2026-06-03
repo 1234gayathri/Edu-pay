@@ -80,7 +80,7 @@ export function ReceiptCard({
 
         <div className="relative z-10 rounded-xl bg-secondary/30 p-5 border border-border">
           <div className="flex items-center justify-between border-b border-border/50 pb-3 mb-3">
-            <p className="text-xs font-medium text-muted-foreground">{category}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground bg-primary/10 text-primary px-2 py-1 rounded">Fee Category: {category}</p>
             <p className="text-xs font-medium text-muted-foreground px-2 py-0.5 rounded bg-background border border-border">{mode}</p>
           </div>
           <div className="relative z-10">

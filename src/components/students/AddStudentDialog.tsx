@@ -6,9 +6,32 @@ import { Plus, Trash2, Type, List, CalendarDays, Hash, CheckSquare, Sparkles, Us
 import { toast } from "sonner";
 import { courses } from "@/lib/mockData";
 import { addStudentFn, listCustomFieldDefinitionsFn } from "@/lib/api/student.functions";
+import { getInstituteSettingsFn } from "@/lib/api/institute.functions";
 
-type FieldType = "text" | "dropdown" | "date" | "number" | "checkbox";
-type CustomField = { id: string; type: FieldType; label: string; required?: boolean; options?: string };
+const STREAM_LABEL_MAP: Record<string, string> = {
+  MPC: "MPC (Mathematics, Physics, Chemistry)",
+  BiPC: "BiPC (Biology, Physics, Chemistry)",
+  MEC: "MEC (Mathematics, Economics, Commerce)",
+  CEC: "CEC (Civics, Economics, Commerce)",
+  HEC: "HEC (History, Economics, Commerce)",
+  CSE: "CSE (Computer Science & Engineering)",
+  ECE: "ECE (Electronics & Communication Engineering)",
+  EEE: "EEE (Electrical & Electronics Engineering)",
+  Mechanical: "Mechanical Engineering",
+  Civil: "Civil Engineering",
+  Chemical: "Chemical Engineering",
+};
+
+const interStreams = ["MPC", "BiPC", "MEC", "CEC", "HEC"];
+const engStreams = ["CSE", "ECE", "EEE", "Mechanical", "Civil", "Chemical"];
+const schoolStreams = [
+  "Nursery", "LKG", "UKG", 
+  "Class 1", "Class 2", "Class 3", "Class 4", "Class 5", 
+  "Class 6", "Class 7", "Class 8", "Class 9", "Class 10"
+];
+
+type FieldType = "text" | "number" | "email" | "phone" | "date" | "dropdown" | "checkbox" | "radio" | "textarea" | "file";
+type CustomField = { id: string; type: FieldType; label: string; required?: boolean; options?: string; applicableStreams?: string[]; dependsOn?: string; dependsOnValue?: string; };
 
 const fieldTypes: { type: FieldType; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { type: "text", label: "Text", icon: Type },
@@ -17,6 +40,46 @@ const fieldTypes: { type: FieldType; label: string; icon: React.ComponentType<{ 
   { type: "dropdown", label: "Dropdown", icon: List },
   { type: "checkbox", label: "Checkbox", icon: CheckSquare },
 ];
+
+function parseOptions(optionsStr: string | undefined, label: string, allowedStreams: string[] = []): string[] {
+  const getFallbackOptions = (lbl: string, streams: string[]): string[] => {
+    const lowercaseLabel = lbl.toLowerCase();
+    if (lowercaseLabel.includes("gender")) {
+      return ["Male", "Female"];
+    }
+    if (/\b(course|branch|class|stream)\b/.test(lowercaseLabel)) {
+      return streams;
+    }
+    return [];
+  };
+
+  if (!optionsStr) {
+    return getFallbackOptions(label, allowedStreams);
+  }
+  
+  const trimmed = optionsStr.trim();
+  if (!trimmed || trimmed === "[]") {
+    return getFallbackOptions(label, allowedStreams);
+  }
+
+  // Try parsing as JSON array
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (Array.isArray(parsed)) {
+      const clean = parsed.map(o => String(o).trim()).filter(Boolean);
+      if (clean.length > 0) return clean;
+    }
+  } catch (e) {
+    // Not valid JSON
+  }
+
+  // Parse as comma-separated
+  const commaSplit = trimmed.split(",").map(o => o.trim()).filter(Boolean);
+  const filtered = commaSplit.filter(o => o !== "[]" && o !== "");
+  if (filtered.length > 0) return filtered;
+
+  return getFallbackOptions(label, allowedStreams);
+}
 
 export function AddStudentDialog({
   open,
@@ -29,124 +92,229 @@ export function AddStudentDialog({
   instituteId: string;
   onStudentAdded?: () => void;
 }) {
-  const [core, setCore] = useState({
-    // Admin may optionally provide an ID; if left empty, server generates UUID
-    id: "",
-    name: "",
-    email: "",
-    phone: "",
-    parent: "",
-    course: courses[0],
-    semester: "Sem 1",
-    totalFee: 0,
-    password: "",
-    feeCategory: "Tuition Fee",
-    feePeriod: "Yearly",
-  });
-  const [custom, setCustom] = useState<CustomField[]>([]);
   const [customValues, setCustomValues] = useState<Record<string, string | boolean>>({});
   const [isLoading, setIsLoading] = useState(false);
+  const [allowedStreams, setAllowedStreams] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [instituteFields, setInstituteFields] = useState<CustomField[]>([]);
+  const [categoryFields, setCategoryFields] = useState<Record<string, CustomField[]>>({
+    Inter: [],
+    School: [],
+    Engineering: [],
+  });
+
+  const availableCategories = useMemo(() => {
+    const cats = new Set<string>();
+    allowedStreams.forEach((s) => {
+      if (interStreams.includes(s)) cats.add("Inter");
+      if (engStreams.includes(s)) cats.add("Engineering");
+      if (schoolStreams.includes(s)) cats.add("School");
+    });
+    return Array.from(cats);
+  }, [allowedStreams]);
+
+  const categorySpecificStreams = useMemo(() => {
+    return allowedStreams.filter((s) => {
+      if (selectedCategory === "Inter") return interStreams.includes(s);
+      if (selectedCategory === "Engineering") return engStreams.includes(s);
+      if (selectedCategory === "School") return schoolStreams.includes(s);
+      return true;
+    });
+  }, [allowedStreams, selectedCategory]);
+
+  useEffect(() => {
+    if (availableCategories.length > 0 && !selectedCategory) {
+      setSelectedCategory(availableCategories[0]);
+    }
+  }, [availableCategories, selectedCategory]);
 
   // Derive all active fee categories dynamically
   const FEE_CATEGORIES = useMemo(() => {
     const base = ["Tuition Fee", "Semester Fee", "Lab Fee"];
-    const customFees = custom
-      .filter((f) => f.type === "number" && /fee/i.test(f.label))
+    const allCustom = [...instituteFields, ...categoryFields.Inter, ...categoryFields.School, ...categoryFields.Engineering];
+    const customFees = allCustom
+      .filter((f) => /fee/i.test(f.label))
       .map((f) => f.label);
-    return Array.from(new Set([...base, ...customFees, "Other..."]));
-  }, [custom]);
+    
+    const allFees = [...base, ...customFees, "Other..."];
+    const uniqueMap = new Map();
+    for (const f of allFees) {
+      const lower = f.toLowerCase();
+      if (!uniqueMap.has(lower)) {
+        uniqueMap.set(lower, f);
+      }
+    }
+    return Array.from(uniqueMap.values());
+  }, [categoryFields, instituteFields]);
 
-  // Load existing custom field definitions when dialog is opened
+  // Load existing custom field definitions and allowed institute streams when dialog is opened
   useEffect(() => {
     if (open && instituteId) {
-      const loadDefinitions = async () => {
+      const loadDefinitionsAndStreams = async () => {
         try {
-          const res = await listCustomFieldDefinitionsFn({ data: { instituteId } });
-          if (res.success && res.definitions) {
-            setCustom(
-              res.definitions.map((d: any) => ({
+          const [defInter, defSchool, defEng, settingsRes, defInst] = await Promise.all([
+            listCustomFieldDefinitionsFn({ data: { instituteId: "stream_Inter" } }),
+            listCustomFieldDefinitionsFn({ data: { instituteId: "stream_School" } }),
+            listCustomFieldDefinitionsFn({ data: { instituteId: "stream_Engineering" } }),
+            getInstituteSettingsFn({ data: { instituteId } }),
+            listCustomFieldDefinitionsFn({ data: { instituteId } }),
+          ]);
+          
+          const loadedCategories: Record<string, CustomField[]> = { Inter: [], School: [], Engineering: [] };
+
+          const mapDef = (def: any, catName: string) => {
+            if (def.success && def.definitions) {
+              return def.definitions.map((d: any) => ({
                 id: d.id,
                 label: d.label,
-                type: d.type,
+                type: d.type as FieldType,
                 required: !!d.required,
                 options: d.options || "",
+                applicableStreams: [catName],
+                dependsOn: d.dependsOn || "",
+                dependsOnValue: d.dependsOnValue || "",
+              }));
+            }
+            return [];
+          };
+
+          loadedCategories.Inter = mapDef(defInter, "Inter");
+          loadedCategories.School = mapDef(defSchool, "School");
+          loadedCategories.Engineering = mapDef(defEng, "Engineering");
+
+          setCategoryFields(loadedCategories);
+
+          if (defInst.success && defInst.definitions) {
+            setInstituteFields(
+              defInst.definitions.map((d: any) => ({
+                id: d.id,
+                label: d.label,
+                type: d.type as FieldType,
+                required: !!d.required,
+                options: d.options || "",
+                applicableStreams: [],
+                dependsOn: d.dependsOn || "",
+                dependsOnValue: d.dependsOnValue || "",
               }))
             );
+          } else {
+            setInstituteFields([]);
+          }
+
+          if (settingsRes.success && settingsRes.settings?.streamAccess) {
+            try {
+              const streams = JSON.parse(settingsRes.settings.streamAccess);
+              if (Array.isArray(streams) && streams.length > 0) {
+                setAllowedStreams(streams);
+              }
+            } catch (e) {
+              console.error("Failed to parse streamAccess", e);
+            }
           }
         } catch (err) {
-          console.error("Failed to load custom field definitions", err);
+          console.error("Failed to load dialog configurations", err);
         }
       };
-      loadDefinitions();
+      loadDefinitionsAndStreams();
     }
   }, [open, instituteId]);
 
-  const addField = (type: FieldType) => {
-    const id = `cf_${Date.now()}`;
-    setCustom((arr) => [
-      ...arr,
-      { id, type, label: `New ${type} field`, options: type === "dropdown" ? "Option 1, Option 2" : undefined },
-    ]);
-  };
-
-  const updateField = (id: string, patch: Partial<CustomField>) =>
-    setCustom((arr) => arr.map((f) => (f.id === id ? { ...f, ...patch } : f)));
-
-  const removeField = (id: string) => {
-    setCustom((arr) => arr.filter((f) => f.id !== id));
-    setCustomValues((v) => {
-      const next = { ...v };
-      delete next[id];
-      return next;
-    });
-  };
-
   const resetForm = () => {
-    setCore({ id: "", name: "", email: "", phone: "", parent: "", course: courses[0], semester: "Sem 1", totalFee: 0, password: "", feeCategory: "Tuition Fee", feePeriod: "Yearly" });
-    setCustom([]);
     setCustomValues({});
   };
 
-  // Derive total fee: sum of all custom numeric fields whose label contains "fee"
+  // Filter custom fields dynamically based on selected course/stream category (Inter, School, Engineering)
+  const visibleCustomFields = useMemo(() => {
+    const category = selectedCategory;
+
+    if (!category) return [];
+
+    // Combine all fields from Inter, School, and Engineering definitions
+    const allFields = [
+      ...(categoryFields.Inter || []),
+      ...(categoryFields.School || []),
+      ...(categoryFields.Engineering || [])
+    ];
+
+    // Filter fields that are applicable to the resolved category and deduplicate them by label
+    const uniqueFieldsMap = new Map<string, CustomField>();
+    
+    // Add stream-based fields first
+    for (const f of allFields) {
+      if (f.applicableStreams && f.applicableStreams.includes(category)) {
+        uniqueFieldsMap.set(f.label.trim().toLowerCase(), f);
+      }
+    }
+
+    // Add institute-specific custom fields (take precedence / override by label)
+    for (const f of instituteFields) {
+      uniqueFieldsMap.set(f.label.trim().toLowerCase(), f);
+    }
+
+    const filtered = Array.from(uniqueFieldsMap.values());
+
+    return filtered.filter(f => {
+      if (!f.dependsOn) return true;
+      const parentField = filtered.find(p => p.label.trim().toLowerCase() === f.dependsOn?.trim().toLowerCase());
+      if (!parentField) return false;
+      const parentValue = customValues[parentField.id];
+      if (parentValue === undefined || parentValue === null || parentValue === "") return false;
+      return String(parentValue).toLowerCase() === String(f.dependsOnValue || "").trim().toLowerCase();
+    });
+  }, [selectedCategory, categoryFields, instituteFields, customValues]);
+
+  // Derive total fee: sum of all custom fields whose label contains "fee"
   const computedTotalFee = useMemo(() => {
-    const feeValues = custom
-      .filter((f) => f.type === "number" && /fee/i.test(f.label))
-      .map((f) => Number(customValues[f.id] ?? 0))
-      .filter((v) => !isNaN(v));
+    const feeValues = visibleCustomFields
+      .filter((f) => /fee/i.test(f.label))
+      .map((f) => {
+        const val = String(customValues[f.id] ?? "").trim();
+        if (!val) return 0;
+        const num = Number(val);
+        return isNaN(num) ? 0 : num;
+      });
     return feeValues.reduce((sum, v) => sum + v, 0);
-  }, [custom, customValues]);
+  }, [visibleCustomFields, customValues]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!core.id.trim()) {
-      toast.error("Student ID is required and must be unique");
-      return;
-    }
-    if (!core.name.trim() || !core.email.trim()) {
-      toast.error("Name and email are required");
-      return;
-    }
-    if (!core.course.trim()) {
-      toast.error("Please specify a course name");
-      return;
-    }
-    if (!core.password || core.password.length < 6) {
-      toast.error("Password must be at least 6 characters (for student login)");
-      return;
-    }
 
-    // Validate required custom fields
-    for (const f of custom) {
+    // Validate required custom fields (only for fields visible under selected stream)
+    for (const f of visibleCustomFields) {
       if (f.required && !customValues[f.id]) {
-        toast.error(`Custom field "${f.label}" is required`);
+        toast.error(`Field "${f.label}" is required`);
         return;
       }
+    }
+
+    const getFieldValue = (pattern: RegExp) => {
+      const field = visibleCustomFields.find((f) => pattern.test(f.label.toLowerCase()));
+      return field ? String(customValues[field.id] || "").trim() : "";
+    };
+
+    const dynamicName = getFieldValue(/\bname\b/);
+    const dynamicId = getFieldValue(/\bid\b/);
+    const dynamicEmail = getFieldValue(/\bemail\b/);
+    const dynamicPhone = getFieldValue(/\b(phone|mobile)\b/);
+    const dynamicParent = getFieldValue(/\b(parent|guardian)\b/);
+    const dynamicPassword = getFieldValue(/\bpassword\b/);
+    const dynamicCourse = getFieldValue(/\b(course|branch|class|stream)\b/);
+
+    const finalId = dynamicId || crypto.randomUUID().split("-")[0].substring(0, 8).toUpperCase();
+    const finalName = dynamicName || "Student";
+    const finalEmail = dynamicEmail || `${finalId.toLowerCase()}@institute.edu`;
+    const finalPassword = dynamicPassword || "demo1234";
+    const finalCourse = dynamicCourse || selectedCategory || "Other";
+
+    if (finalPassword.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
     }
 
     setIsLoading(true);
     try {
       // Build custom fields array for the server
-      const customFieldsPayload = custom.map((f) => ({
+      const customFieldsPayload = visibleCustomFields.map((f) => ({
         label: f.label,
         type: f.type,
         value: String(customValues[f.id] ?? ""),
@@ -154,17 +322,17 @@ export function AddStudentDialog({
 
       const response = await addStudentFn({
         data: {
-          id: core.id.trim(),
-          name: core.name.trim(),
-          email: core.email.trim(),
-          phone: core.phone || undefined,
-          parent: core.parent || undefined,
-          course: core.course,
-          semester: core.semester,
-          feeCategory: core.feeCategory || "Tuition Fee",
-          feePeriod: core.feePeriod || "Yearly",
+          id: finalId,
+          name: finalName,
+          email: finalEmail,
+          phone: dynamicPhone || undefined,
+          parent: dynamicParent || undefined,
+          course: finalCourse,
+          semester: "Sem 1",
+          feeCategory: "Tuition Fee",
+          feePeriod: "Yearly",
           totalFee: computedTotalFee,
-          password: core.password,
+          password: finalPassword,
           instituteId,
           customFields: customFieldsPayload,
         },
@@ -172,7 +340,7 @@ export function AddStudentDialog({
 
       if (response.success) {
         toast.success(`Student "${response.student?.name}" created successfully!`, {
-          description: `${custom.length} custom field${custom.length === 1 ? "" : "s"} saved. Login account ready.`,
+          description: `${customFieldsPayload.length} custom field${customFieldsPayload.length === 1 ? "" : "s"} saved. Login account ready.`,
         });
         resetForm();
         onOpenChange(false);
@@ -208,208 +376,125 @@ export function AddStudentDialog({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6 px-6 py-5">
-          {/* Core fields */}
-          <section>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Core details</p>
-            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-              <Labeled label="Student ID *">
-              <Input
-                value={core.id}
-                onChange={(e) => setCore({ ...core, id: e.target.value })}
-                placeholder="Enter unique Student ID"
-                className="h-10 rounded-lg"
-              />
-            </Labeled>
-              <Labeled label="Email *">
-                <Input type="email" value={core.email} onChange={(e) => setCore({ ...core, email: e.target.value })} placeholder="student@institute.edu" className="h-10 rounded-lg" />
-              </Labeled>
-              <Labeled label="Full Name *">
-                <Input value={core.name} onChange={(e) => setCore({ ...core, name: e.target.value })} placeholder="e.g. Aarav Rathore" className="h-10 rounded-lg" />
-              </Labeled>
-              <Labeled label="Phone">
-                <Input value={core.phone} onChange={(e) => setCore({ ...core, phone: e.target.value })} placeholder="+91 9XXXXXXXXX" className="h-10 rounded-lg" />
-              </Labeled>
-              <Labeled label="Parent / Guardian">
-                <Input value={core.parent} onChange={(e) => setCore({ ...core, parent: e.target.value })} placeholder="Parent name" className="h-10 rounded-lg" />
-              </Labeled>
-              <Labeled label="Course">
-                <select 
-                  value={courses.includes(core.course) ? core.course : "Other..."} 
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === "Other...") {
-                      setCore({ ...core, course: "" });
-                    } else {
-                      setCore({ ...core, course: val });
-                    }
-                  }} 
-                  className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm"
-                >
-                  {courses.map((c) => <option key={c}>{c}</option>)}
-                  <option value="Other...">Other...</option>
-                </select>
-              </Labeled>
-              {!courses.includes(core.course) && (
-                <Labeled label="Specify Course *">
-                  <Input 
-                    value={core.course} 
-                    onChange={(e) => setCore({ ...core, course: e.target.value })} 
-                    placeholder="Enter manual course name" 
-                    className="h-10 rounded-lg border-primary/50 focus:border-primary"
-                  />
-                </Labeled>
-              )}
-              <Labeled label="Semester / Batch">
-                <Input value={core.semester} onChange={(e) => setCore({ ...core, semester: e.target.value })} placeholder="Sem 1" className="h-10 rounded-lg" />
-              </Labeled>
-              <Labeled label="Fee Category *">
-                <select 
-                  value={FEE_CATEGORIES.includes(core.feeCategory) ? core.feeCategory : "Other..."} 
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === "Other...") {
-                      setCore({ ...core, feeCategory: "" });
-                    } else {
-                      setCore({ ...core, feeCategory: val });
-                    }
-                  }} 
-                  className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm"
-                >
-                  {FEE_CATEGORIES.map((cat) => <option key={cat}>{cat}</option>)}
-                </select>
-              </Labeled>
-              {!FEE_CATEGORIES.includes(core.feeCategory) && (
-                <Labeled label="Specify Fee Category *">
-                  <Input 
-                    value={core.feeCategory} 
-                    onChange={(e) => setCore({ ...core, feeCategory: e.target.value })} 
-                    placeholder="Enter manual fee category" 
-                    className="h-10 rounded-lg border-primary/50 focus:border-primary"
-                  />
-                </Labeled>
-              )}
-              <Labeled label="Fee Period *">
+          {availableCategories.length > 1 && (
+            <div className="mb-2">
+              <Labeled label="Select Form Category *">
                 <select
-                  value={core.feePeriod}
-                  onChange={(e) => setCore({ ...core, feePeriod: e.target.value })}
-                  className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm"
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none"
                 >
-                  <option value="Monthly">Monthly</option>
-                  <option value="Quarterly">Quarterly</option>
-                  <option value="Semester">Semester</option>
-                  <option value="Yearly">Yearly</option>
-                  <option value="One-time">One-time</option>
+                  {availableCategories.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
                 </select>
               </Labeled>
-              <Labeled label="Total Fee (₹) — auto-calculated">
-                <Input type="number" value={computedTotalFee} readOnly className="h-10 rounded-lg bg-muted/50 cursor-not-allowed font-semibold" placeholder="0" />
-              </Labeled>
-              <Labeled label="Student Password *">
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    type="password"
-                    value={core.password}
-                    onChange={(e) => setCore({ ...core, password: e.target.value })}
-                    placeholder="Min 6 chars (for student login)"
-                    className="h-10 rounded-lg pl-9"
-                  />
-                </div>
-              </Labeled>
             </div>
-          </section>
+          )}
 
-          {/* Custom fields builder */}
-          <section className="rounded-2xl border border-dashed border-border bg-secondary/20 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="size-4 text-primary" />
-                <p className="text-sm font-semibold">Custom fields</p>
-                <span className="rounded-full bg-card px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{custom.length} added</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {fieldTypes.map((t) => (
-                  <Button key={t.type} type="button" variant="outline" size="sm" className="h-8 rounded-lg" onClick={() => addField(t.type)}>
-                    <t.icon className="mr-1 size-3.5" /> {t.label}
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            {custom.length === 0 ? (
-              <p className="mt-4 rounded-xl border border-dashed border-border bg-card p-6 text-center text-xs text-muted-foreground">
-                Click a field type above to add a custom field (e.g. Blood Group, Hostel Block, Admission Date).
-              </p>
-            ) : (
-              <div className="mt-4 space-y-3">
-                {custom.map((f) => (
-                  <div key={f.id} className="rounded-xl border border-border bg-card p-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-accent px-2 py-0.5 text-[10px] font-bold uppercase text-primary">{f.type}</span>
-                      <Input
-                        value={f.label}
-                        onChange={(e) => updateField(f.id, { label: e.target.value })}
-                        placeholder="Field label"
-                        className="h-9 flex-1 rounded-lg"
-                      />
-                      <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <input type="checkbox" checked={!!f.required} onChange={(e) => updateField(f.id, { required: e.target.checked })} className="accent-[var(--primary)]" />
-                        Required
-                      </label>
-                      <Button type="button" variant="ghost" size="icon" className="size-8" onClick={() => removeField(f.id)}>
-                        <Trash2 className="size-4 text-[var(--destructive)]" />
-                      </Button>
-                    </div>
-
-                    {f.type === "dropdown" && (
-                      <Input
-                        value={f.options ?? ""}
-                        onChange={(e) => updateField(f.id, { options: e.target.value })}
-                        placeholder="Options (comma separated)"
-                        className="mt-2 h-9 rounded-lg text-xs"
-                      />
-                    )}
-
-                    <div className="mt-3">
-                      <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Value</p>
+          {visibleCustomFields.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border bg-card p-6 text-center text-xs text-muted-foreground">
+              No form fields configured for this category.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {visibleCustomFields.map((f) => {
+                const isWide = f.type === "textarea";
+                return (
+                  <div key={f.id} className={isWide ? "md:col-span-2" : ""}>
+                    <Labeled label={`${f.label} ${f.required ? '*' : ''}`}>
                       {f.type === "text" && (
-                        <Input className="h-9 rounded-lg" value={(customValues[f.id] as string) ?? ""} onChange={(e) => setCustomValues((v) => ({ ...v, [f.id]: e.target.value }))} />
+                        <Input className="h-10 rounded-lg shadow-sm" value={(customValues[f.id] as string) ?? ""} onChange={(e) => setCustomValues((v) => ({ ...v, [f.id]: e.target.value }))} />
+                      )}
+                      {f.type === "email" && (
+                        <Input type="email" className="h-10 rounded-lg shadow-sm" value={(customValues[f.id] as string) ?? ""} onChange={(e) => setCustomValues((v) => ({ ...v, [f.id]: e.target.value }))} />
+                      )}
+                      {f.type === "phone" && (
+                        <Input
+                          type="tel"
+                          maxLength={10}
+                          className="h-10 rounded-lg shadow-sm"
+                          value={(customValues[f.id] as string) ?? ""}
+                          onChange={(e) => {
+                            const cleaned = e.target.value.replace(/\D/g, "").substring(0, 10);
+                            setCustomValues((v) => ({ ...v, [f.id]: cleaned }));
+                          }}
+                        />
                       )}
                       {f.type === "number" && (
-                        <Input type="number" className="h-9 rounded-lg" value={(customValues[f.id] as string) ?? ""} onChange={(e) => setCustomValues((v) => ({ ...v, [f.id]: e.target.value }))} />
+                        <Input type="number" className="h-10 rounded-lg shadow-sm" value={(customValues[f.id] as string) ?? ""} onChange={(e) => setCustomValues((v) => ({ ...v, [f.id]: e.target.value }))} />
                       )}
                       {f.type === "date" && (
-                        <Input type="date" className="h-9 rounded-lg" value={(customValues[f.id] as string) ?? ""} onChange={(e) => setCustomValues((v) => ({ ...v, [f.id]: e.target.value }))} />
+                        <Input type="date" className="h-10 rounded-lg shadow-sm" value={(customValues[f.id] as string) ?? ""} onChange={(e) => setCustomValues((v) => ({ ...v, [f.id]: e.target.value }))} />
                       )}
                       {f.type === "dropdown" && (
                         <select
-                          className="h-9 w-full rounded-lg border border-border bg-card px-3 text-sm"
+                          className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all shadow-sm"
                           value={(customValues[f.id] as string) ?? ""}
                           onChange={(e) => setCustomValues((v) => ({ ...v, [f.id]: e.target.value }))}
                         >
                           <option value="">Select…</option>
-                          {(f.options ?? "").split(",").map((o) => o.trim()).filter(Boolean).map((o) => (
-                            <option key={o}>{o}</option>
+                          {parseOptions(f.options, f.label, categorySpecificStreams).map((o) => (
+                            <option key={o} value={o}>{o}</option>
                           ))}
                         </select>
                       )}
                       {f.type === "checkbox" && (
-                        <label className="flex items-center gap-2 text-sm">
+                        <label className="flex items-center gap-2 text-sm mt-2 cursor-pointer select-none">
                           <input
                             type="checkbox"
                             checked={!!customValues[f.id]}
                             onChange={(e) => setCustomValues((v) => ({ ...v, [f.id]: e.target.checked }))}
-                            className="accent-[var(--primary)]"
+                            className="accent-[var(--primary)] size-4 rounded border-border"
                           />
                           Yes
                         </label>
                       )}
-                    </div>
+                      {f.type === "radio" && (
+                        <div className="flex flex-wrap gap-4 mt-2">
+                          {parseOptions(f.options, f.label, categorySpecificStreams).map((o) => (
+                            <label key={o} className="flex items-center gap-2 text-sm cursor-pointer select-none">
+                              <input
+                                type="radio"
+                                name={f.id}
+                                value={o}
+                                checked={customValues[f.id] === o}
+                                onChange={(e) => setCustomValues((v) => ({ ...v, [f.id]: e.target.value }))}
+                                className="accent-[var(--primary)] size-4"
+                              />
+                              <span>{o}</span>
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                      {f.type === "textarea" && (
+                        <textarea
+                          className="w-full min-h-[80px] rounded-lg border border-border bg-card p-3 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all resize-y shadow-sm"
+                          value={(customValues[f.id] as string) ?? ""}
+                          onChange={(e) => setCustomValues((v) => ({ ...v, [f.id]: e.target.value }))}
+                        />
+                      )}
+                      {f.type === "file" && (
+                        <Input
+                          type="file"
+                          className="h-10 rounded-lg pt-1.5 cursor-pointer file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
+                          onChange={(e) => setCustomValues((v) => ({ ...v, [f.id]: e.target.files?.[0]?.name || "" }))}
+                        />
+                      )}
+                    </Labeled>
                   </div>
-                ))}
+                );
+              })}
+
+              <div className="md:col-span-2 mt-2 border-t border-border pt-4">
+                <Labeled label="Total Fee (₹) — auto-calculated">
+                  <Input type="number" value={computedTotalFee} readOnly className="h-10 rounded-lg bg-muted/50 cursor-not-allowed font-semibold text-lg" placeholder="0" />
+                </Labeled>
               </div>
-            )}
-          </section>
+            </div>
+          )}
 
           <DialogFooter className="gap-2 pt-2">
             <Button type="button" variant="outline" className="rounded-xl" onClick={() => onOpenChange(false)}>Cancel</Button>

@@ -6,7 +6,7 @@ import { MobileNav } from "./MobileNav";
 
 import { useRouteContext } from "@tanstack/react-router";
 
-export function Topbar({ variant = "admin", title }: { variant?: "admin" | "student"; title?: string }) {
+export function Topbar({ variant = "admin", title }: { variant?: "admin" | "student" | "superadmin"; title?: string }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   
   // Dynamically resolve route context (user and institute data returned by our route guard loaders)
@@ -15,17 +15,21 @@ export function Topbar({ variant = "admin", title }: { variant?: "admin" | "stud
   const institute = routeContext?.institute;
 
   // Deriving display info
-  const displayName = user?.email 
-    ? user.email.split("@")[0] 
-    : (variant === "admin" ? "Administrator" : "Student");
+  const isStudent = variant === "student" || user?.role === "student";
+  const studentName = user?.studentName;
+  const studentId = user?.studentId;
+
+  const displayName = isStudent 
+    ? (studentName || (user?.email ? user.email.split("@")[0] : "Student"))
+    : (user?.email ? user.email.split("@")[0] : "Administrator");
     
-  const displaySub = variant === "admin" 
-    ? (institute?.name || "EduPay Admin") 
-    : "Student";
+  const displaySub = isStudent
+    ? (studentId || "Student")
+    : (institute?.name || "EduPay Admin");
     
-  const initials = user?.email 
-    ? user.email.substring(0, 2).toUpperCase() 
-    : (variant === "admin" ? "AD" : "ST");
+  const initials = isStudent && studentName
+    ? studentName.substring(0, 2).toUpperCase()
+    : (user?.email ? user.email.substring(0, 2).toUpperCase() : (isStudent ? "ST" : "AD"));
 
   return (
     <>

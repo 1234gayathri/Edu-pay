@@ -16,6 +16,7 @@ export interface ParsedStudent {
   course?: string;
   semester?: string;
   feeCategory?: string;
+  feePeriod?: string;
   totalFee?: number;
   password: string;
   // Custom fields are represented as { label, type, value } objects

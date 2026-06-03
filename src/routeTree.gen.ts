@@ -9,13 +9,18 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SuperadminRouteImport } from './routes/superadmin'
 import { Route as StudentRouteImport } from './routes/student'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SuperadminIndexRouteImport } from './routes/superadmin/index'
 import { Route as StudentIndexRouteImport } from './routes/student/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as SuperadminLoginRouteImport } from './routes/superadmin/login'
+import { Route as SuperadminInstitutesRouteImport } from './routes/superadmin/institutes'
+import { Route as SuperadminFieldsRouteImport } from './routes/superadmin/fields'
 import { Route as StudentReceiptsRouteImport } from './routes/student/receipts'
 import { Route as StudentProfileRouteImport } from './routes/student/profile'
 import { Route as StudentPaymentsRouteImport } from './routes/student/payments'
@@ -26,11 +31,17 @@ import { Route as AdminReceiptsRouteImport } from './routes/admin/receipts'
 import { Route as AdminPaymentsRouteImport } from './routes/admin/payments'
 import { Route as AdminNotificationsRouteImport } from './routes/admin/notifications'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
+import { Route as AdminHostelFeesRouteImport } from './routes/admin/hostel-fees'
 import { Route as AdminFieldsRouteImport } from './routes/admin/fields'
 import { Route as AdminFeesRouteImport } from './routes/admin/fees'
 import { Route as AdminCollectRouteImport } from './routes/admin/collect'
 import { Route as AdminStudentsIdRouteImport } from './routes/admin/students.$id'
 
+const SuperadminRoute = SuperadminRouteImport.update({
+  id: '/superadmin',
+  path: '/superadmin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StudentRoute = StudentRouteImport.update({
   id: '/student',
   path: '/student',
@@ -56,6 +67,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SuperadminIndexRoute = SuperadminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SuperadminRoute,
+} as any)
 const StudentIndexRoute = StudentIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -65,6 +81,21 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminRoute,
+} as any)
+const SuperadminLoginRoute = SuperadminLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => SuperadminRoute,
+} as any)
+const SuperadminInstitutesRoute = SuperadminInstitutesRouteImport.update({
+  id: '/institutes',
+  path: '/institutes',
+  getParentRoute: () => SuperadminRoute,
+} as any)
+const SuperadminFieldsRoute = SuperadminFieldsRouteImport.update({
+  id: '/fields',
+  path: '/fields',
+  getParentRoute: () => SuperadminRoute,
 } as any)
 const StudentReceiptsRoute = StudentReceiptsRouteImport.update({
   id: '/receipts',
@@ -116,6 +147,11 @@ const AdminLoginRoute = AdminLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminHostelFeesRoute = AdminHostelFeesRouteImport.update({
+  id: '/hostel-fees',
+  path: '/hostel-fees',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminFieldsRoute = AdminFieldsRouteImport.update({
   id: '/fields',
   path: '/fields',
@@ -143,9 +179,11 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/student': typeof StudentRouteWithChildren
+  '/superadmin': typeof SuperadminRouteWithChildren
   '/admin/collect': typeof AdminCollectRoute
   '/admin/fees': typeof AdminFeesRoute
   '/admin/fields': typeof AdminFieldsRoute
+  '/admin/hostel-fees': typeof AdminHostelFeesRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/payments': typeof AdminPaymentsRoute
@@ -156,8 +194,12 @@ export interface FileRoutesByFullPath {
   '/student/payments': typeof StudentPaymentsRoute
   '/student/profile': typeof StudentProfileRoute
   '/student/receipts': typeof StudentReceiptsRoute
+  '/superadmin/fields': typeof SuperadminFieldsRoute
+  '/superadmin/institutes': typeof SuperadminInstitutesRoute
+  '/superadmin/login': typeof SuperadminLoginRoute
   '/admin/': typeof AdminIndexRoute
   '/student/': typeof StudentIndexRoute
+  '/superadmin/': typeof SuperadminIndexRoute
   '/admin/students/$id': typeof AdminStudentsIdRoute
 }
 export interface FileRoutesByTo {
@@ -167,6 +209,7 @@ export interface FileRoutesByTo {
   '/admin/collect': typeof AdminCollectRoute
   '/admin/fees': typeof AdminFeesRoute
   '/admin/fields': typeof AdminFieldsRoute
+  '/admin/hostel-fees': typeof AdminHostelFeesRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/payments': typeof AdminPaymentsRoute
@@ -177,8 +220,12 @@ export interface FileRoutesByTo {
   '/student/payments': typeof StudentPaymentsRoute
   '/student/profile': typeof StudentProfileRoute
   '/student/receipts': typeof StudentReceiptsRoute
+  '/superadmin/fields': typeof SuperadminFieldsRoute
+  '/superadmin/institutes': typeof SuperadminInstitutesRoute
+  '/superadmin/login': typeof SuperadminLoginRoute
   '/admin': typeof AdminIndexRoute
   '/student': typeof StudentIndexRoute
+  '/superadmin': typeof SuperadminIndexRoute
   '/admin/students/$id': typeof AdminStudentsIdRoute
 }
 export interface FileRoutesById {
@@ -188,9 +235,11 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/student': typeof StudentRouteWithChildren
+  '/superadmin': typeof SuperadminRouteWithChildren
   '/admin/collect': typeof AdminCollectRoute
   '/admin/fees': typeof AdminFeesRoute
   '/admin/fields': typeof AdminFieldsRoute
+  '/admin/hostel-fees': typeof AdminHostelFeesRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/payments': typeof AdminPaymentsRoute
@@ -201,8 +250,12 @@ export interface FileRoutesById {
   '/student/payments': typeof StudentPaymentsRoute
   '/student/profile': typeof StudentProfileRoute
   '/student/receipts': typeof StudentReceiptsRoute
+  '/superadmin/fields': typeof SuperadminFieldsRoute
+  '/superadmin/institutes': typeof SuperadminInstitutesRoute
+  '/superadmin/login': typeof SuperadminLoginRoute
   '/admin/': typeof AdminIndexRoute
   '/student/': typeof StudentIndexRoute
+  '/superadmin/': typeof SuperadminIndexRoute
   '/admin/students/$id': typeof AdminStudentsIdRoute
 }
 export interface FileRouteTypes {
@@ -213,9 +266,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/student'
+    | '/superadmin'
     | '/admin/collect'
     | '/admin/fees'
     | '/admin/fields'
+    | '/admin/hostel-fees'
     | '/admin/login'
     | '/admin/notifications'
     | '/admin/payments'
@@ -226,8 +281,12 @@ export interface FileRouteTypes {
     | '/student/payments'
     | '/student/profile'
     | '/student/receipts'
+    | '/superadmin/fields'
+    | '/superadmin/institutes'
+    | '/superadmin/login'
     | '/admin/'
     | '/student/'
+    | '/superadmin/'
     | '/admin/students/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -237,6 +296,7 @@ export interface FileRouteTypes {
     | '/admin/collect'
     | '/admin/fees'
     | '/admin/fields'
+    | '/admin/hostel-fees'
     | '/admin/login'
     | '/admin/notifications'
     | '/admin/payments'
@@ -247,8 +307,12 @@ export interface FileRouteTypes {
     | '/student/payments'
     | '/student/profile'
     | '/student/receipts'
+    | '/superadmin/fields'
+    | '/superadmin/institutes'
+    | '/superadmin/login'
     | '/admin'
     | '/student'
+    | '/superadmin'
     | '/admin/students/$id'
   id:
     | '__root__'
@@ -257,9 +321,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/student'
+    | '/superadmin'
     | '/admin/collect'
     | '/admin/fees'
     | '/admin/fields'
+    | '/admin/hostel-fees'
     | '/admin/login'
     | '/admin/notifications'
     | '/admin/payments'
@@ -270,8 +336,12 @@ export interface FileRouteTypes {
     | '/student/payments'
     | '/student/profile'
     | '/student/receipts'
+    | '/superadmin/fields'
+    | '/superadmin/institutes'
+    | '/superadmin/login'
     | '/admin/'
     | '/student/'
+    | '/superadmin/'
     | '/admin/students/$id'
   fileRoutesById: FileRoutesById
 }
@@ -281,10 +351,18 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
   StudentRoute: typeof StudentRouteWithChildren
+  SuperadminRoute: typeof SuperadminRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/superadmin': {
+      id: '/superadmin'
+      path: '/superadmin'
+      fullPath: '/superadmin'
+      preLoaderRoute: typeof SuperadminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/student': {
       id: '/student'
       path: '/student'
@@ -320,6 +398,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/superadmin/': {
+      id: '/superadmin/'
+      path: '/'
+      fullPath: '/superadmin/'
+      preLoaderRoute: typeof SuperadminIndexRouteImport
+      parentRoute: typeof SuperadminRoute
+    }
     '/student/': {
       id: '/student/'
       path: '/'
@@ -333,6 +418,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/superadmin/login': {
+      id: '/superadmin/login'
+      path: '/login'
+      fullPath: '/superadmin/login'
+      preLoaderRoute: typeof SuperadminLoginRouteImport
+      parentRoute: typeof SuperadminRoute
+    }
+    '/superadmin/institutes': {
+      id: '/superadmin/institutes'
+      path: '/institutes'
+      fullPath: '/superadmin/institutes'
+      preLoaderRoute: typeof SuperadminInstitutesRouteImport
+      parentRoute: typeof SuperadminRoute
+    }
+    '/superadmin/fields': {
+      id: '/superadmin/fields'
+      path: '/fields'
+      fullPath: '/superadmin/fields'
+      preLoaderRoute: typeof SuperadminFieldsRouteImport
+      parentRoute: typeof SuperadminRoute
     }
     '/student/receipts': {
       id: '/student/receipts'
@@ -404,6 +510,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/hostel-fees': {
+      id: '/admin/hostel-fees'
+      path: '/hostel-fees'
+      fullPath: '/admin/hostel-fees'
+      preLoaderRoute: typeof AdminHostelFeesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/fields': {
       id: '/admin/fields'
       path: '/fields'
@@ -451,6 +564,7 @@ interface AdminRouteChildren {
   AdminCollectRoute: typeof AdminCollectRoute
   AdminFeesRoute: typeof AdminFeesRoute
   AdminFieldsRoute: typeof AdminFieldsRoute
+  AdminHostelFeesRoute: typeof AdminHostelFeesRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminNotificationsRoute: typeof AdminNotificationsRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
@@ -465,6 +579,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCollectRoute: AdminCollectRoute,
   AdminFeesRoute: AdminFeesRoute,
   AdminFieldsRoute: AdminFieldsRoute,
+  AdminHostelFeesRoute: AdminHostelFeesRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminNotificationsRoute: AdminNotificationsRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
@@ -494,12 +609,31 @@ const StudentRouteChildren: StudentRouteChildren = {
 const StudentRouteWithChildren =
   StudentRoute._addFileChildren(StudentRouteChildren)
 
+interface SuperadminRouteChildren {
+  SuperadminFieldsRoute: typeof SuperadminFieldsRoute
+  SuperadminInstitutesRoute: typeof SuperadminInstitutesRoute
+  SuperadminLoginRoute: typeof SuperadminLoginRoute
+  SuperadminIndexRoute: typeof SuperadminIndexRoute
+}
+
+const SuperadminRouteChildren: SuperadminRouteChildren = {
+  SuperadminFieldsRoute: SuperadminFieldsRoute,
+  SuperadminInstitutesRoute: SuperadminInstitutesRoute,
+  SuperadminLoginRoute: SuperadminLoginRoute,
+  SuperadminIndexRoute: SuperadminIndexRoute,
+}
+
+const SuperadminRouteWithChildren = SuperadminRoute._addFileChildren(
+  SuperadminRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
   StudentRoute: StudentRouteWithChildren,
+  SuperadminRoute: SuperadminRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

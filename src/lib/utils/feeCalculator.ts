@@ -3,7 +3,7 @@
 // Only fields of type "number" are summed.
 export const calculateTotalFee = (customFields: Array<{ label: string; type: string; value: string }>): number => {
   const feeFields = customFields.filter(
-    (cf) => cf.type === "number" && /fee/i.test(cf.label)
+    (cf) => /fee/i.test(cf.label)
   );
   return feeFields.reduce((sum, cf) => {
     const val = parseFloat(cf.value);

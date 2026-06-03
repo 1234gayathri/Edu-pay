@@ -4,7 +4,7 @@ import { MobileBottomNav } from "./MobileBottomNav";
 
 export function AppShell({
   variant, title, children,
-}: { variant: "admin" | "student"; title?: string; children: React.ReactNode }) {
+}: { variant: "admin" | "student" | "superadmin"; title?: string; children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar variant={variant} />

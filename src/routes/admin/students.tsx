@@ -39,11 +39,20 @@ function StudentsPage() {
     const base = ["Tuition Fee", "Semester Fee", "Lab Fee"];
     const dynamicFees = studentList.flatMap(s =>
       (s.customFields || [])
-        .filter((cf: any) => cf.type === "number" && /fee/i.test(cf.label))
+        .filter((cf: any) => /fee/i.test(cf.label))
         .map((cf: any) => cf.label)
     );
     const storedCategories = studentList.map(s => s.feeCategory).filter(Boolean);
-    return Array.from(new Set([...base, ...dynamicFees, ...storedCategories]));
+    
+    const allFees = [...base, ...dynamicFees, ...storedCategories];
+    const uniqueMap = new Map();
+    for (const f of allFees) {
+      const lower = f.toLowerCase();
+      if (!uniqueMap.has(lower)) {
+        uniqueMap.set(lower, f);
+      }
+    }
+    return Array.from(uniqueMap.values());
   }, [studentList]);
 
   // Helper to get allowed categories for a specific student (based on non-zero/present custom fee fields)

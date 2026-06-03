@@ -2,7 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { LayoutDashboard, CreditCard, Receipt, Users, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export function MobileBottomNav({ variant }: { variant: "admin" | "student" }) {
+export function MobileBottomNav({ variant }: { variant: "admin" | "student" | "superadmin" }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const items = variant === "admin"
     ? [

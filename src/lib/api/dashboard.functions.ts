@@ -81,6 +81,14 @@ export const getDashboardStatsFn = createServerFn({ method: "GET" })
           tone: "brand" as const,
           sub: "Realization Rate",
         },
+        {
+          label: "Hostel Occupants",
+          value: Math.max(0, Math.floor(totalStudents * 0.3)), // Mocked at 30% of total students
+          delta: "Capacity: 80%",
+          positive: true,
+          tone: "primary" as const,
+          sub: "Students in Hostel",
+        }
       ];
 
       // 2. Recent Transactions (last 6)

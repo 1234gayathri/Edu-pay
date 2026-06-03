@@ -14,7 +14,7 @@ export const Route = createFileRoute("/student")({
       };
     } catch (err: any) {
       if (err?.isRedirect) throw err;
-      throw redirect({ to: "/login" });
+      throw err;
     }
   },
   component: () => <Outlet />,

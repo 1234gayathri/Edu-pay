@@ -62,6 +62,7 @@ export const getInstituteSettingsFn = createServerFn({ method: "GET" })
           name: inst.name,
           email: inst.email,
           phone: inst.phone,
+          website: inst.website,
           address: inst.address,
           logoUrl: inst.logoUrl,
           sigUrl: inst.sigUrl,
@@ -76,6 +77,7 @@ export const getInstituteSettingsFn = createServerFn({ method: "GET" })
           accentTheme: inst.accentTheme,
           dueDate: inst.dueDate,
           dueDateLabel: inst.dueDateLabel,
+          streamAccess: inst.streamAccess,
         },
       };
     } catch (err: any) {
