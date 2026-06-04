@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, Users, Wallet, Receipt, CreditCard, FileBarChart2,
-  SlidersHorizontal, Settings, Bell, LogOut, GraduationCap, ChevronLeft, Building
+  SlidersHorizontal, Settings, Bell, LogOut, GraduationCap, ChevronLeft, Building, Briefcase
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -11,6 +11,7 @@ type Item = { to: string; label: string; icon: React.ComponentType<{ className?:
 const adminItems: Item[] = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { to: "/admin/students", label: "Students", icon: Users },
+  { to: "/admin/employees", label: "Employees", icon: Briefcase },
   { to: "/admin/fees", label: "Fee Structure", icon: Wallet },
   { to: "/admin/payments", label: "Payments", icon: CreditCard },
   { to: "/admin/hostel-fees", label: "Hostel Fees", icon: Building },

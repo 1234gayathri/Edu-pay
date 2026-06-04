@@ -338,7 +338,7 @@ function ReceiptsPage() {
           * { box-sizing: border-box; margin: 0; padding: 0; }
           body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; color: #333; display: flex; justify-content: center; }
           .receipt-box { width: 100%; max-width: 480px; border: 1px solid #e5e7eb; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); background: white; position: relative; }
-          .header { background: ${headerBg}; padding: 24px; color: white; display: flex; justify-content: space-between; align-items: center; }
+          .header { padding: 24px; color: white; display: flex; justify-content: space-between; align-items: center; }
           .header-left { display: flex; align-items: center; gap: 12px; }
           .logo { width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; overflow: hidden; }
           .logo img { width: 100%; height: 100%; object-fit: cover; }
@@ -357,7 +357,7 @@ function ReceiptsPage() {
           .mono { font-family: monospace; }
           .amount-card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
           .row { display: flex; justify-content: space-between; font-size: 13px; color: #4b5563; }
-          .row-bold { font-weight: 700; font-size: 18px; color: ${amountColor}; border-top: 1px dashed #e5e7eb; padding-top: 12px; margin-top: 4px; }
+          .row-bold { font-weight: 700; font-size: 18px; border-top: 1px dashed #e5e7eb; padding-top: 12px; margin-top: 4px; }
           .balance-card { border: 1px dashed #e5e7eb; border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; }
           .footer { border-top: 1px dashed #e5e7eb; pt: 20px; display: flex; justify-content: space-between; align-items: flex-end; padding-top: 20px; }
           .qr { width: 80px; height: 80px; border: 1px solid #e5e7eb; border-radius: 8px; padding: 6px; display: flex; align-items: center; justify-content: center; }
@@ -369,14 +369,15 @@ function ReceiptsPage() {
           .notice { text-align: center; font-size: 10px; color: #9ca3af; margin-top: 16px; }
           @media print {
             body { padding: 0; background: none; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
             .receipt-box { border: none; box-shadow: none; max-width: 100%; width: 100%; }
-            .amount-card { background: #f9fafb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .amount-card { background: #f9fafb !important; }
           }
         </style>
       </head>
       <body>
         <div class="receipt-box">
-          <div class="header">
+          <div class="header" style="background: ${headerBg}; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
             <div class="header-left">
               <div class="logo">
                 ${settings?.logoUrl ? `<img src="${settings.logoUrl}" />` : '🎓'}
@@ -425,7 +426,7 @@ function ReceiptsPage() {
                 <span>-Rs. ${(selectedTrx.discount || 0).toLocaleString('en-IN')}</span>
               </div>
               ` : ''}
-              <div class="row row-bold">
+              <div class="row row-bold" style="color: ${amountColor}; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
                 <span>Amount Paid:</span>
                 <span>Rs. ${selectedTrx.amount.toLocaleString('en-IN')}</span>
               </div>

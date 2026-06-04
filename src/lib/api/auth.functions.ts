@@ -84,6 +84,8 @@ export const loginAdminFn = createServerFn({ method: "POST" })
       const { verifyPassword, signSessionToken, setSessionCookie } = await import("../auth.server");
 
       let userEmail = "";
+      let studentName = null;
+      let studentId = null;
       if (data.role === "student") {
         const inputVal = data.email.trim();
         // Query student by student ID or email (case-insensitive)
@@ -102,6 +104,8 @@ export const loginAdminFn = createServerFn({ method: "POST" })
           return { success: false, error: "Invalid Student ID or password" };
         }
         userEmail = studentProfiles[0].email;
+        studentName = studentProfiles[0].name;
+        studentId = studentProfiles[0].id;
       } else {
         userEmail = data.email.trim();
       }
@@ -152,6 +156,10 @@ export const loginAdminFn = createServerFn({ method: "POST" })
         userId: adminUser.id,
         role: adminUser.role,
         instituteId: adminUser.instituteId,
+        email: adminUser.email,
+        studentName,
+        studentId,
+        instituteName: institute ? institute.name : null,
       });
       await setSessionCookie(token);
 

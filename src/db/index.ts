@@ -249,6 +249,20 @@ export async function initializeDatabase() {
         );
       `);
 
+      await client.execute(`
+        CREATE TABLE IF NOT EXISTS employees (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          email TEXT UNIQUE NOT NULL,
+          phone TEXT,
+          position TEXT,
+          department TEXT,
+          institute_id TEXT,
+          created_at INTEGER,
+          FOREIGN KEY (institute_id) REFERENCES institutes(id)
+        );
+      `);
+
     // Seed default admin if no admin accounts exist
     const adminCountResult = await client.execute("SELECT COUNT(*) as count FROM admins;");
     const count = Number(adminCountResult.rows[0]?.count ?? 0);

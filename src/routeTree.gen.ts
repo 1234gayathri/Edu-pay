@@ -34,6 +34,7 @@ import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as AdminHostelFeesRouteImport } from './routes/admin/hostel-fees'
 import { Route as AdminFieldsRouteImport } from './routes/admin/fields'
 import { Route as AdminFeesRouteImport } from './routes/admin/fees'
+import { Route as AdminEmployeesRouteImport } from './routes/admin/employees'
 import { Route as AdminCollectRouteImport } from './routes/admin/collect'
 import { Route as AdminStudentsIdRouteImport } from './routes/admin/students.$id'
 
@@ -162,6 +163,11 @@ const AdminFeesRoute = AdminFeesRouteImport.update({
   path: '/fees',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminEmployeesRoute = AdminEmployeesRouteImport.update({
+  id: '/employees',
+  path: '/employees',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminCollectRoute = AdminCollectRouteImport.update({
   id: '/collect',
   path: '/collect',
@@ -181,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/student': typeof StudentRouteWithChildren
   '/superadmin': typeof SuperadminRouteWithChildren
   '/admin/collect': typeof AdminCollectRoute
+  '/admin/employees': typeof AdminEmployeesRoute
   '/admin/fees': typeof AdminFeesRoute
   '/admin/fields': typeof AdminFieldsRoute
   '/admin/hostel-fees': typeof AdminHostelFeesRoute
@@ -207,6 +214,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/admin/collect': typeof AdminCollectRoute
+  '/admin/employees': typeof AdminEmployeesRoute
   '/admin/fees': typeof AdminFeesRoute
   '/admin/fields': typeof AdminFieldsRoute
   '/admin/hostel-fees': typeof AdminHostelFeesRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/student': typeof StudentRouteWithChildren
   '/superadmin': typeof SuperadminRouteWithChildren
   '/admin/collect': typeof AdminCollectRoute
+  '/admin/employees': typeof AdminEmployeesRoute
   '/admin/fees': typeof AdminFeesRoute
   '/admin/fields': typeof AdminFieldsRoute
   '/admin/hostel-fees': typeof AdminHostelFeesRoute
@@ -268,6 +277,7 @@ export interface FileRouteTypes {
     | '/student'
     | '/superadmin'
     | '/admin/collect'
+    | '/admin/employees'
     | '/admin/fees'
     | '/admin/fields'
     | '/admin/hostel-fees'
@@ -294,6 +304,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/admin/collect'
+    | '/admin/employees'
     | '/admin/fees'
     | '/admin/fields'
     | '/admin/hostel-fees'
@@ -323,6 +334,7 @@ export interface FileRouteTypes {
     | '/student'
     | '/superadmin'
     | '/admin/collect'
+    | '/admin/employees'
     | '/admin/fees'
     | '/admin/fields'
     | '/admin/hostel-fees'
@@ -531,6 +543,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminFeesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/employees': {
+      id: '/admin/employees'
+      path: '/employees'
+      fullPath: '/admin/employees'
+      preLoaderRoute: typeof AdminEmployeesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/collect': {
       id: '/admin/collect'
       path: '/collect'
@@ -562,6 +581,7 @@ const AdminStudentsRouteWithChildren = AdminStudentsRoute._addFileChildren(
 
 interface AdminRouteChildren {
   AdminCollectRoute: typeof AdminCollectRoute
+  AdminEmployeesRoute: typeof AdminEmployeesRoute
   AdminFeesRoute: typeof AdminFeesRoute
   AdminFieldsRoute: typeof AdminFieldsRoute
   AdminHostelFeesRoute: typeof AdminHostelFeesRoute
@@ -577,6 +597,7 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminCollectRoute: AdminCollectRoute,
+  AdminEmployeesRoute: AdminEmployeesRoute,
   AdminFeesRoute: AdminFeesRoute,
   AdminFieldsRoute: AdminFieldsRoute,
   AdminHostelFeesRoute: AdminHostelFeesRoute,

@@ -29,11 +29,15 @@ export async function signSessionToken(payload: {
   userId: string;
   role: string;
   instituteId: string | null;
+  email?: string;
+  studentName?: string | null;
+  studentId?: string | null;
+  instituteName?: string | null;
 }) {
   return new SignJWT(payload as any)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("24h")
+    .setExpirationTime("365d")
     .sign(JWT_SECRET);
 }
 
@@ -56,7 +60,7 @@ export async function setSessionCookie(token: string) {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24, // 24 hours
+      maxAge: 60 * 60 * 24 * 365, // 365 days
       path: "/",
     });
   } catch (error) {
@@ -94,56 +98,89 @@ export async function getCurrentUserSession() {
     }
 
     // Fetch fresh details from database
-    const users = await db
-      .select()
-      .from(admins)
-      .where(eq(admins.id, session.userId))
-      .limit(1);
-
-    if (users.length === 0) {
-      return { success: false, user: null, institute: null };
-    }
-
-    const adminUser = users[0];
-    let institute = null;
-
-    if (adminUser.instituteId) {
-      const insts = await db
+    try {
+      const users = await db
         .select()
-        .from(institutes)
-        .where(eq(institutes.id, adminUser.instituteId))
+        .from(admins)
+        .where(eq(admins.id, session.userId))
         .limit(1);
-      if (insts.length > 0) {
-        institute = insts[0];
+
+      if (users.length > 0) {
+        const adminUser = users[0];
+
+        if (adminUser.isActive === false) {
+          return { success: false, user: null, institute: null };
+        }
+
+        let institute = null;
+        if (adminUser.instituteId) {
+          const insts = await db
+            .select()
+            .from(institutes)
+            .where(eq(institutes.id, adminUser.instituteId))
+            .limit(1);
+          if (insts.length > 0) {
+            institute = insts[0];
+          }
+        }
+
+        let studentName = null;
+        let studentId = null;
+        if (adminUser.role === "student") {
+          const { students } = await import("../db/schema");
+          const studentProfiles = await db
+            .select()
+            .from(students)
+            .where(eq(students.email, adminUser.email))
+            .limit(1);
+          if (studentProfiles.length > 0) {
+            studentName = studentProfiles[0].name;
+            studentId = studentProfiles[0].id;
+          }
+        }
+
+        return {
+          success: true,
+          user: { 
+            id: adminUser.id, 
+            email: adminUser.email, 
+            role: adminUser.role,
+            studentName,
+            studentId
+          },
+          institute,
+        };
       }
+    } catch (dbError) {
+      console.error("Database query failed in getCurrentUserSession, using JWT fallback:", dbError);
     }
 
-    let studentName = null;
-    let studentId = null;
-    if (adminUser.role === "student") {
-      const { students } = await import("../db/schema");
-      const studentProfiles = await db
-        .select()
-        .from(students)
-        .where(eq(students.email, adminUser.email))
-        .limit(1);
-      if (studentProfiles.length > 0) {
-        studentName = studentProfiles[0].name;
-        studentId = studentProfiles[0].id;
-      }
+    // Fallback: If DB query failed (e.g. connection timeout/hiccup) OR if the user was deleted/not found but we have a valid JWT
+    // (Only fallback if the JWT actually has the fields we need; this prevents forced logout on database connection issues)
+    if (session.userId && session.role) {
+      return {
+        success: true,
+        isFallback: true,
+        user: {
+          id: session.userId,
+          email: (session as any).email || "",
+          role: session.role,
+          studentName: (session as any).studentName || null,
+          studentId: (session as any).studentId || null,
+        },
+        institute: session.instituteId ? {
+          id: session.instituteId,
+          name: (session as any).instituteName || "Institute",
+          email: null,
+          phone: null,
+          address: null,
+          logoUrl: null,
+          createdAt: null,
+        } : null,
+      };
     }
 
-    return {
-      success: true,
-      user: { 
-        id: adminUser.id, 
-        email: adminUser.email, 
-        role: adminUser.role,
-        studentName,
-        studentId
-      },
-      institute,
-    };
+    return { success: false, user: null, institute: null };
   } catch (error) {
     console.error("Error fetching current session user in server auth:", error);
     return { success: false, user: null, institute: null };

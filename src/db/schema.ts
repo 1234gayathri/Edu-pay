@@ -53,6 +53,19 @@ export const students = sqliteTable("students", {
   createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
 });
 
+// Employee profiles (linked to an institute)
+export const employees = sqliteTable("employees", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").unique().notNull(),
+  phone: text("phone"),
+  position: text("position"),
+  department: text("department"),
+  instituteId: text("institute_id").references(() => institutes.id),
+  createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
+});
+
+
 // Table to store admin‑defined custom field metadata
 export const customFieldDefinitions = sqliteTable("custom_field_definitions", {
   id: text("id").primaryKey(),

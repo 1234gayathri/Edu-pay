@@ -92,11 +92,11 @@ function PaymentsPage() {
           .summary { display: flex; justify-content: space-around; background: #f9fafb; border: 1px solid #e5e7eb; padding: 14px 10px; border-radius: 8px; margin-bottom: 18px; font-size: 13px; font-weight: 500; }
           table { width: 100%; border-collapse: collapse; }
           th, td { border: 1px solid #e5e7eb; padding: 10px 8px; text-align: left; font-size: 12px; }
-          th { background-color: #4f46e5; color: white; font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+          th { background-color: #4f46e5; color: white; font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .text-right { text-align: right; }
           .text-center { text-align: center; }
           tr:nth-child(even) { background-color: #f9fafb; }
-          @media print { body { padding: 10px; } .summary { background: #f9fafb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } th { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+          @media print { body { padding: 10px; } * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; } .summary { background: #f9fafb !important; } th { background-color: #4f46e5 !important; color: white !important; } }
         </style>
       </head>
       <body>
